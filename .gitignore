@@ -7,7 +7,8 @@ radar/
 .env.*
 *.local.*
 /src/
-/test/
+/test/*
+!/test/public-ci-gate.test.mjs
 /package.json
 /tsconfig.json
 /reconcile.config.json

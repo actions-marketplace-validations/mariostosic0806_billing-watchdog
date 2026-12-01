@@ -10,7 +10,7 @@ Deterministic Stripe ↔ PostgreSQL/Supabase billing integrity reconciler, zero-
 - **1-Page Technical & Agency Brief (PDF):** [billing-watchdog-cto-brief.pdf](https://mariostosic0806.github.io/billing-watchdog/billing-watchdog-cto-brief.pdf)
 - **1-Page Billing Failure Map (5 Layers, 20 Checks):** [billing-watchdog-failure-map.pdf](https://mariostosic0806.github.io/billing-watchdog/billing-watchdog-failure-map.pdf) · [PNG](https://mariostosic0806.github.io/billing-watchdog/billing-watchdog-failure-map.png)
 - **Claude Code Plugin (`/billing-watchdog:audit`, MIT):** [`plugins/billing-watchdog/`](plugins/billing-watchdog/) — install via `/plugin marketplace add mariostosic0806/billing-watchdog` then `/plugin install billing-watchdog@billing-watchdog`
-- **Standalone MIT Agent Skill (`Claude Code`, `ECC`, `Cursor`, `Codex`, `Antigravity`):** [`skills/stripe-supabase-billing-guard/SKILL.md`](skills/stripe-supabase-billing-guard/SKILL.md) — install via `npx skills add mariostosic0806/billing-watchdog`
+- **Standalone MIT Agent Skill (`Claude Code`, `Cursor`, `Codex`, `Antigravity`):** [`skills/stripe-supabase-billing-guard/SKILL.md`](skills/stripe-supabase-billing-guard/SKILL.md) — copy into your agent's `skills/` directory or run the zero-dependency offline CLI directly (`node scripts/public-ci-gate.mjs verify-ci --sql-file supabase/migrations --code-dir app`)
 
 [![Billing Watchdog v2.4.2 Live Demo — 50-Event Storm, SQL/RLS Auditor & Drift Reconciler](docs/demo-watchdog.gif)](https://mariostosic0806.github.io/billing-watchdog/)
 
