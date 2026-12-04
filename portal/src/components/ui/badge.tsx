@@ -3,16 +3,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-0.5 text-[11px] font-mono font-medium leading-tight whitespace-nowrap",
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold leading-tight whitespace-nowrap tabular-nums",
   {
     variants: {
       variant: {
-        neutral: "border-[#DDD8CE] bg-[#EAE6DD] text-[#47453F]",
-        sheet: "border-[#DDD8CE] bg-[#FCFBF8] text-[#5C5850]",
-        leak: "border-[#E9B8B2] bg-[#FDF2F0] text-[#A42216]",
-        ok: "border-[#AEDCC9] bg-[#EDF7F3] text-[#095E49]",
-        warn: "border-[#E6CE9E] bg-[#FCF6E8] text-[#8F5100]",
-        bay: "border-[#2C2F2A] bg-[#1B1D1A] text-[#EAE8E1]",
+        neutral:
+          "bg-[var(--card-2)] text-[var(--ink-2)] shadow-[inset_0_0_0_1px_var(--line)]",
+        sheet:
+          "bg-[var(--card)] text-[var(--muted)] shadow-[inset_0_0_0_1px_var(--line)]",
+        leak: "bg-[var(--bad-soft)] text-[var(--bad)]",
+        ok: "bg-[var(--good-soft)] text-[var(--good)]",
+        warn: "bg-[var(--warn-soft)] text-[var(--warn)]",
+        info: "bg-[var(--info-soft)] text-[var(--info)]",
+        lime: "bg-[var(--lime)] text-[var(--on-lime)]",
+        bay: "bg-[var(--rail)] text-[var(--on-rail)] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]",
+        night: "bg-[var(--night)] text-[var(--on-night)] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]",
       },
     },
     defaultVariants: {

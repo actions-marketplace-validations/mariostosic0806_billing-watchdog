@@ -39,12 +39,12 @@ export function LineNumberedCodeEditor({
   };
 
   return (
-    <div className="relative flex flex-1 min-h-[340px] lg:min-h-[480px] rounded-[3px] border border-[#2C2F2A] bg-[#121311] overflow-hidden">
+    <div className="dv-dark-surface relative flex flex-1 min-h-[340px] lg:min-h-[460px] rounded-[var(--radius-tile)] bg-[var(--rail)] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] overflow-hidden">
       {/* Synchronized Line Gutter */}
       <div
         ref={gutterRef}
         aria-hidden="true"
-        className="w-12 shrink-0 select-none overflow-hidden border-r border-[#2C2F2A] bg-[#161815] py-3 text-right font-mono text-[12px] leading-[1.6] text-[#8C8A82] tabular-nums"
+        className="w-12 shrink-0 select-none overflow-hidden border-r border-white/10 bg-black/25 py-3 text-right font-mono text-[12px] leading-[1.6] text-[#9aa293] tabular-nums"
       >
         {lines.map((_, idx) => {
           const lineNum = idx + 1;
@@ -55,7 +55,7 @@ export function LineNumberedCodeEditor({
                 <span
                   className={cn(
                     "h-1.5 w-1.5 rounded-full shrink-0",
-                    sev === "CRITICAL" ? "bg-[#FF7A6B]" : "bg-[#F2B441]"
+                    sev === "CRITICAL" ? "bg-[#ff8d74]" : "bg-[#f0b35a]"
                   )}
                 />
               ) : (
@@ -67,7 +67,7 @@ export function LineNumberedCodeEditor({
         })}
       </div>
 
-      {/* Controlled Editor Textarea */}
+      {/* Controlled Editor Textarea (Preserves --focus-on-dark ring — FIX-02) */}
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -80,7 +80,7 @@ export function LineNumberedCodeEditor({
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
-        className="w-full flex-1 resize-none border-0 bg-[#121311] px-3 py-3 font-mono text-[16px] sm:text-[12px] leading-[1.6] text-[#EAE8E1] outline-none bay-scroll overflow-auto whitespace-pre"
+        className="w-full flex-1 resize-none border-0 bg-transparent px-3.5 py-3 font-mono text-[16px] sm:text-[12.5px] leading-[1.6] text-[var(--on-rail)] bay-scroll overflow-auto whitespace-pre"
       />
     </div>
   );

@@ -14,7 +14,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-[#141413]/45 backdrop-blur-[1px] transition-opacity duration-200",
+      "fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] transition-opacity duration-200",
       className
     )}
     {...props}
@@ -34,9 +34,9 @@ const SheetContent = React.forwardRef<
     <SheetPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed z-50 flex flex-col bg-[#FCFBF8] text-[#141413] border-[#C5BEB1] sheet-scroll overflow-y-auto",
-        side === "right" && "inset-y-0 right-0 h-full w-full max-w-[460px] border-l",
-        side === "left" && "inset-y-0 left-0 h-full w-full max-w-[460px] border-r",
+        "fixed z-50 flex flex-col bg-[var(--card)] text-[var(--ink)] shadow-[var(--ring-card),var(--shadow-lg)] sheet-scroll overflow-y-auto",
+        side === "right" && "inset-y-0 right-0 h-full w-full max-w-[460px] sm:rounded-l-[24px]",
+        side === "left" && "inset-y-0 left-0 h-full w-full max-w-[460px] sm:rounded-r-[24px]",
         className
       )}
       {...props}
@@ -44,9 +44,9 @@ const SheetContent = React.forwardRef<
       {children}
       <SheetPrimitive.Close
         aria-label="Close drawer"
-        className="absolute right-4 top-4 inline-flex h-7 w-7 items-center justify-center rounded-[3px] border border-[#DDD8CE] bg-[#F4F2EC] text-[#47453F] hover:bg-[#EAE6DD] hover:text-[#141413] cursor-pointer"
+        className="dv-icon-btn absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--card-2)] text-[var(--ink-2)] shadow-[inset_0_0_0_1px_var(--line)] hover:bg-[var(--solid-2)] hover:text-[var(--ink)] cursor-pointer"
       >
-        <X className="h-4 w-4" strokeWidth={1.75} />
+        <X className="h-4 w-4" strokeWidth={2} />
       </SheetPrimitive.Close>
     </SheetPrimitive.Content>
   </SheetPortal>
@@ -54,7 +54,13 @@ const SheetContent = React.forwardRef<
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 
 const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-1.5 border-b border-[#DDD8CE] px-6 py-5 bg-[#F4F2EC]", className)} {...props} />
+  <div
+    className={cn(
+      "flex flex-col space-y-1.5 border-b border-[var(--line)] bg-[var(--card-2)]/55 px-6 py-5 pr-16",
+      className
+    )}
+    {...props}
+  />
 );
 SheetHeader.displayName = "SheetHeader";
 
@@ -64,7 +70,7 @@ const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
-    className={cn("text-[16px] font-semibold tracking-tight text-[#141413]", className)}
+    className={cn("text-[16.5px] font-semibold tracking-[-0.01em] text-[var(--ink)]", className)}
     {...props}
   />
 ));
@@ -76,7 +82,7 @@ const SheetDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Description
     ref={ref}
-    className={cn("text-[13px] text-[#47453F]", className)}
+    className={cn("text-[13px] leading-[1.45] text-[var(--muted)]", className)}
     {...props}
   />
 ));

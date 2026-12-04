@@ -1,5 +1,6 @@
 import { ShieldAlert, ShieldCheck, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatUsdCents } from "@/lib/kernel";
 
 export type BreakerPhase = "ARMED" | "TRIPPED" | "QUARANTINED";
 
@@ -24,30 +25,30 @@ export function CircuitBreakerBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11.5px] font-semibold leading-tight tabular-nums transition-colors whitespace-nowrap",
         isQuarantined
-          ? "border-[#E6CE9E] bg-[#FCF6E8] text-[#8F5100]"
+          ? "bg-[var(--warn-soft)] text-[var(--warn)]"
           : isTripped
-            ? "border-[#E9B8B2] bg-[#FDF2F0] text-[#A42216]"
-            : "border-[#AEDCC9] bg-[#EDF7F3] text-[#095E49]",
+            ? "bg-[var(--bad-soft)] text-[var(--bad)]"
+            : "bg-[var(--good-soft)] text-[var(--good)]",
         className
       )}
     >
       {isQuarantined ? (
-        <ShieldAlert className="h-3.5 w-3.5 text-[#B86B00] shrink-0" strokeWidth={1.75} />
+        <ShieldAlert className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
       ) : isTripped ? (
-        <Activity className="h-3.5 w-3.5 text-[#C82E1F] shrink-0" strokeWidth={1.75} />
+        <Activity className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
       ) : (
-        <ShieldCheck className="h-3.5 w-3.5 text-[#0D7A5F] shrink-0" strokeWidth={1.75} />
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
       )}
       <span>
         {isQuarantined
           ? compact
-            ? `QUARANTINED (${frozenCount})`
-            : `QUARANTINED: ${frozenCount} frozen >= ${thresholdCents}c`
+            ? `Quarantined (${frozenCount})`
+            : `Quarantined · ${frozenCount} frozen >= ${formatUsdCents(thresholdCents)}`
           : isTripped
-            ? "TRIPPED (threshold hit)"
-            : "ARMED ($0.00 leaked)"}
+            ? "Breaker tripped"
+            : "Armed · $0.00 leaked"}
       </span>
     </span>
   );

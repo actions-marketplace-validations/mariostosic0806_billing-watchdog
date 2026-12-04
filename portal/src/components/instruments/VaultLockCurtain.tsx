@@ -1,5 +1,4 @@
 import { Lock, KeyRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 interface VaultLockCurtainProps {
   diagnosticSummary: string;
@@ -8,28 +7,29 @@ interface VaultLockCurtainProps {
 
 export function VaultLockCurtain({ diagnosticSummary, onUnlockClick }: VaultLockCurtainProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#2C2F2A] bg-[#1B1D1A] px-3 py-2.5 text-[#EAE8E1]">
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="inline-flex h-6 w-6 items-center justify-center rounded-[3px] border border-[#493818] bg-[#241E11] text-[#F2B441] shrink-0">
-          <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
+    <div className="dv-dark-surface flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#1e221b] px-4 py-3 text-[var(--on-rail)]">
+      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+        <span className="mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--warn-soft)] text-[#f0b35a] shrink-0">
+          <Lock className="h-3.5 w-3.5" strokeWidth={2} />
         </span>
         <div className="min-w-0">
-          <div className="text-[12px] font-medium text-[#EAE8E1] truncate">{diagnosticSummary}</div>
-          <div className="font-mono text-[10.5px] text-[#A8A59C] truncate">
-            Executable SQL redacted in Free Diagnostic Mode
+          <div className="text-[12.5px] font-semibold leading-snug text-[var(--on-rail)]">
+            {diagnosticSummary}
+          </div>
+          <div className="mt-0.5 font-mono text-[11px] leading-snug text-[#c8cec1]">
+            Executable SQL — REDACTED IN FREE DIAGNOSTIC MODE
           </div>
         </div>
       </div>
 
-      <Button
-        variant="bay"
-        size="sm"
+      <button
+        type="button"
         onClick={onUnlockClick}
-        className="shrink-0 border-[#493818] text-[#F2B441] hover:bg-[#241E11] hover:text-[#F8C86A]"
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--lime)] px-3.5 text-[12.5px] font-semibold text-[var(--on-lime)] transition-colors duration-[150ms] hover:bg-[var(--lime-2)] cursor-pointer whitespace-nowrap"
       >
-        <KeyRound className="h-3.5 w-3.5" strokeWidth={1.75} />
+        <KeyRound className="h-3.5 w-3.5" strokeWidth={2} />
         <span>Enter BWV2E Key</span>
-      </Button>
+      </button>
     </div>
   );
 }

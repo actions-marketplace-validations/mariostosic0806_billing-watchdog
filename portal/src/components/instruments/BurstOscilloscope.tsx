@@ -1,9 +1,7 @@
-import { m } from "motion/react";
-import NumberFlow from "@number-flow/react";
+import { useMemo, useState } from "react";
 import { RotateCcw, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { type EdgeFilterKey, type OscilloscopeTick, formatUsdCents } from "@/lib/kernel";
-import { CircuitBreakerBadge, type BreakerPhase } from "./CircuitBreakerBadge";
 
 interface BurstOscilloscopeProps {
   ticks: OscilloscopeTick[];
@@ -12,7 +10,6 @@ interface BurstOscilloscopeProps {
   speedMode: "1x" | "instant";
   activeFilter: EdgeFilterKey;
   thresholdCents: number;
-  quarantinedCount: number;
   planCredits: number;
   onSelectPhase: (phase: EdgeFilterKey) => void;
   onReplay: () => void;
@@ -23,14 +20,53 @@ const PHASE_SEGMENTS: Array<{
   key: Exclude<EdgeFilterKey, "ALL">;
   label: string;
   countLabel: string;
-  start: number;
-  end: number;
 }> = [
-  { key: "BURST", label: "Parallel Burst & Self-Echo", countLabel: "20 events", start: 0, end: 19 },
-  { key: "OOO", label: "Out-of-Order Cancel", countLabel: "10 events", start: 20, end: 29 },
-  { key: "MULTI", label: "Manual, Multi & 404", countLabel: "12 events", start: 30, end: 41 },
-  { key: "STREAM", label: "Clawback & LLM Hold", countLabel: "8 events", start: 42, end: 49 },
+  { key: "BURST", label: "Parallel burst & echo", countLabel: "20 events" },
+  { key: "OOO", label: "Out-of-order cancel", countLabel: "10 events" },
+  { key: "MULTI", label: "Manual, multi & 404", countLabel: "12 events" },
+  { key: "STREAM", label: "Clawback & LLM hold", countLabel: "8 events" },
 ];
+
+interface CapsuleBucket {
+  bucketIdx: number;
+  startIndex: number;
+  endIndex: number;
+  phase: Exclude<EdgeFilterKey, "ALL">;
+  phaseLabel: string;
+  tLabel: string;
+  reached: boolean;
+  isCurrentPlayhead: boolean;
+  naiveDeltaCents: number;
+  hasTrip: boolean;
+  topFillPct: number;
+  bottomFillPct: number;
+  watchdogAction: string;
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  GRANTED_ONCE: "Granted once (locked)",
+  DUPLICATE_IGNORED: "Duplicate retry blocked",
+  STALE_IGNORED: "Out-of-order event ignored",
+  MANUAL_PRESERVED: "Manual grant preserved",
+  BUCKETS_CONSERVED: "Multi-bucket ledger conserved",
+  DELETED_ENTITY_SKIPPED: "Deleted Stripe entity skipped",
+  CLAWBACK_CLAMPED: "Overdraft clamped safely",
+  FLOOR_CLAMPED: "$0.01 floor guard applied",
+  PREFLIGHT_HOLD: "Pre-flight stream hold locked",
+  RELEASED_HOLD: "Pre-flight hold settled",
+  BREAKER_TRIPPED: "Circuit breaker tripped",
+  ACCOUNT_QUARANTINED: "Account quarantined",
+};
+
+function formatWatchdogAction(raw: string | undefined): string {
+  if (!raw) return "Conserved";
+  if (ACTION_LABELS[raw]) return ACTION_LABELS[raw];
+  if (/^[A-Z0-9_]+$/.test(raw)) {
+    const words = raw.toLowerCase().split("_").filter(Boolean);
+    return words.length > 0 ? words[0][0].toUpperCase() + words[0].slice(1) + " " + words.slice(1).join(" ") : raw;
+  }
+  return raw;
+}
 
 export function BurstOscilloscope({
   ticks,
@@ -39,72 +75,91 @@ export function BurstOscilloscope({
   speedMode,
   activeFilter,
   thresholdCents,
-  quarantinedCount,
   planCredits,
   onSelectPhase,
   onReplay,
   onToggleSpeed,
 }: BurstOscilloscopeProps) {
-  const safeTick = ticks[Math.min(Math.max(playheadIndex, 0), Math.max(ticks.length - 1, 0))];
-  const liveCents = safeTick ? safeTick.cumulativeNaiveCents : 0;
-  const liveCredits = safeTick ? safeTick.cumulativeNaiveCredits : 0;
-  const breakerPhase: BreakerPhase = safeTick ? safeTick.breakerState : "ARMED";
+  const [inspectedBucket, setInspectedBucket] = useState<number | null>(null);
 
-  // Mobile 25-bar paired summary for clean rendering on 390px viewports
-  const pairedTicks = [];
-  for (let i = 0; i < ticks.length; i += 2) {
-    const a = ticks[i];
-    const b = ticks[i + 1] ?? a;
-    const isHit = (a?.index ?? 0) <= playheadIndex;
-    const hasLeak = (a?.naiveCentsDelta ?? 0) > 0 || (b?.naiveCentsDelta ?? 0) > 0;
-    const hasTrip = Boolean(a?.isTripPoint || b?.isTripPoint);
-    pairedTicks.push({
-      index: i,
-      phase: b.phase,
-      isHit,
-      hasLeak,
-      hasTrip,
-      title: `${a.phaseLabel} (${a.tLabel})`,
-    });
-  }
+  const buckets = useMemo<CapsuleBucket[]>(() => {
+    const out: CapsuleBucket[] = [];
+    for (let i = 0; i < ticks.length; i += 2) {
+      const a = ticks[i];
+      const b = ticks[i + 1] ?? a;
+      if (!a || !b) continue;
+      const reached = a.index <= playheadIndex;
+      const isCurrentPlayhead = playheadIndex >= a.index && playheadIndex <= b.index;
+      const naiveDeltaCents = (a.naiveCentsDelta ?? 0) + (b.naiveCentsDelta ?? 0);
+      const hasTrip = Boolean(a.isTripPoint || b.isTripPoint);
+      const isInitialGrant = a.index === 0;
+
+      // Option 06 stacked capsule geometry: bottom = protected ledger (--data-2), top = blocked burst exposure (--data)
+      const bottomFillPct = !reached ? 12 : isInitialGrant ? 34 : hasTrip ? 42 : 24;
+      const topFillPct = !reached
+        ? 0
+        : hasTrip
+          ? 48
+          : naiveDeltaCents > 0
+            ? Math.min(44, 24 + Math.round((naiveDeltaCents / 9800) * 18))
+            : 14;
+
+      out.push({
+        bucketIdx: i / 2,
+        startIndex: a.index,
+        endIndex: b.index,
+        phase: b.phase,
+        phaseLabel: a.phaseLabel,
+        tLabel: `${a.tLabel}–${b.tLabel}`,
+        reached,
+        isCurrentPlayhead,
+        naiveDeltaCents,
+        hasTrip,
+        topFillPct,
+        bottomFillPct,
+        watchdogAction: b.watchdogAction,
+      });
+    }
+    return out;
+  }, [playheadIndex, ticks]);
+
+  const activeBucket =
+    inspectedBucket !== null
+      ? buckets[inspectedBucket]
+      : buckets[Math.min(Math.floor(playheadIndex / 2), Math.max(buckets.length - 1, 0))];
 
   return (
-    <section
-      aria-label="50-Event Concurrency Flight Recorder Oscilloscope"
-      className="border-b border-[#2C2F2A] bg-[#121311] text-[#EAE8E1]"
-    >
-      {/* Top Instrument Chrome Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2C2F2A] bg-[#1B1D1A] px-3 sm:px-4 py-2">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#EAE8E1] whitespace-nowrap shrink-0">
-            <span
-              aria-hidden="true"
-              className={cn(
-                "h-2 w-2 rounded-full",
-                isPlaying ? "bg-[#F2B441]" : breakerPhase === "QUARANTINED" ? "bg-[#4CD4AE]" : "bg-[#8C8A82]"
-              )}
-            />
-            <span>Flight Recorder</span>
-          </span>
-          <span className="h-3 w-[1px] bg-[#2C2F2A]" aria-hidden="true" />
-          <span className="font-mono text-[11px] text-[#A8A59C] tabular-nums truncate">
-            tick {(safeTick?.index ?? 49) + 1}/50 ({safeTick?.tLabel ?? "1.57s"}) —{" "}
-            <span className="text-[#EAE8E1]">{safeTick?.phaseLabel ?? "Storm Complete"}</span>
-          </span>
+    <div className="space-y-3.5">
+      {/* Chart Sub-Bar: Fixed Option 06 Legend (FIX-01) + Live Tick Readout + Speed Segmented Control */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <div className="dv-legend" aria-label="Chart series legend">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="dv-legend-swatch" data-series="1" aria-hidden="true" />
+              <span>Blocked burst exposure</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="dv-legend-swatch" data-series="2" aria-hidden="true" />
+              <span>Protected ledger ({planCredits.toLocaleString("en-US")} cr)</span>
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2">
           <div
             role="group"
             aria-label="Replay speed"
-            className="inline-flex items-center rounded-[3px] border border-[#2C2F2A] bg-[#121311] p-0.5 font-mono text-[11px]"
+            className="inline-flex items-center rounded-full bg-[var(--card-2)] p-1 shadow-[inset_0_0_0_1px_var(--line)]"
           >
             <button
               type="button"
               onClick={() => onToggleSpeed("1x")}
+              aria-pressed={speedMode === "1x"}
               className={cn(
-                "px-2 py-0.5 rounded-[2px] cursor-pointer transition-colors",
-                speedMode === "1x" ? "bg-[#2C2F2A] text-[#EAE8E1]" : "text-[#8C8A82] hover:text-[#EAE8E1]"
+                "rounded-full px-3 py-1 text-[12px] font-semibold transition-colors duration-[150ms] cursor-pointer",
+                speedMode === "1x"
+                  ? "bg-[var(--card)] text-[var(--ink)] shadow-[var(--shadow-card)]"
+                  : "text-[var(--muted)] hover:text-[var(--ink)]"
               )}
             >
               1x sweep
@@ -112,181 +167,201 @@ export function BurstOscilloscope({
             <button
               type="button"
               onClick={() => onToggleSpeed("instant")}
+              aria-pressed={speedMode === "instant"}
               className={cn(
-                "px-2 py-0.5 rounded-[2px] cursor-pointer transition-colors",
-                speedMode === "instant" ? "bg-[#2C2F2A] text-[#EAE8E1]" : "text-[#8C8A82] hover:text-[#EAE8E1]"
+                "rounded-full px-3 py-1 text-[12px] font-semibold transition-colors duration-[150ms] cursor-pointer",
+                speedMode === "instant"
+                  ? "bg-[var(--card)] text-[var(--ink)] shadow-[var(--shadow-card)]"
+                  : "text-[var(--muted)] hover:text-[var(--ink)]"
               )}
             >
               Instant
             </button>
           </div>
+
           <button
             type="button"
             onClick={onReplay}
-            className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#3E423B] bg-[#232622] px-2.5 py-1 font-mono text-[11px] text-[#EAE8E1] hover:bg-[#2F332E] cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--card-2)] px-3.5 text-[12.5px] font-semibold text-[var(--ink)] shadow-[inset_0_0_0_1px_var(--line-2)] transition-colors duration-[150ms] hover:bg-[var(--solid-2)] cursor-pointer"
           >
-            <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.9} />
             <span>Replay</span>
           </button>
         </div>
       </div>
 
-      {/* Main Dual-Track 50-Tick Oscilloscope */}
-      <div className="px-3 sm:px-4 py-3">
-        {/* Track Legend + Live Rolling Counters */}
-        <div className="mb-2.5 grid grid-cols-1 sm:grid-cols-3 items-center gap-2 border border-[#2C2F2A] bg-[#161815] px-3 py-2 rounded-[3px]">
-          <div className="flex items-center justify-between sm:justify-start gap-2">
-            <span className="font-mono text-[11px] text-[#FF7A6B]">Naive handler leak:</span>
-            <span className="font-mono text-[13px] font-semibold text-[#FF7A6B] tabular-nums">
-              <NumberFlow
-                value={liveCents / 100}
-                format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-              />{" "}
-              <span className="text-[11px] text-[#C5C2B8]">(+{liveCredits.toLocaleString("en-US")} cr)</span>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-center gap-2 border-t sm:border-t-0 sm:border-l sm:border-r border-[#2C2F2A] pt-1.5 sm:pt-0 sm:px-3">
-            <span className="font-mono text-[11px] text-[#4CD4AE]">Watchdog v2:</span>
-            <span className="font-mono text-[13px] font-semibold text-[#4CD4AE] tabular-nums">
-              $0.00 <span className="text-[11px] text-[#A8A59C]">(1 grant = {planCredits.toLocaleString("en-US")} cr)</span>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 border-[#2C2F2A] pt-1.5 sm:pt-0">
-            <span className="font-mono text-[10.5px] text-[#A8A59C]">Breaker:</span>
-            <CircuitBreakerBadge
-              state={breakerPhase}
-              frozenCount={quarantinedCount}
-              thresholdCents={thresholdCents}
-              compact
-            />
-          </div>
-        </div>
-
-        {/* Desktop 50-Tick Bar Grid */}
-        <div className="relative hidden sm:block select-none">
-          <div className="grid grid-cols-50 gap-[3px] items-end h-[66px] pt-4">
-            {ticks.map((tick) => {
-              const reached = tick.index <= playheadIndex;
-              const isBurstLeak = tick.naiveCentsDelta > 0;
-              const isSelectedPhase = activeFilter === tick.phase;
-              const heightPct = tick.isTripPoint
-                ? 100
-                : isBurstLeak
-                  ? 82
-                  : tick.index === 0
-                    ? 66
-                    : 38;
-
-              return (
-                <button
-                  key={tick.index}
-                  type="button"
-                  title={`${tick.tLabel} · ${tick.phaseLabel} · Naive: ${
-                    tick.naiveCentsDelta > 0 ? "+" + formatUsdCents(tick.naiveCentsDelta) : "0c"
-                  } · Watchdog: ${tick.watchdogAction}`}
-                  onClick={() => onSelectPhase(tick.phase)}
-                  className={cn(
-                    "group relative flex h-full flex-col justify-end gap-[2px] cursor-pointer focus-visible:outline-1 focus-visible:outline-[#EAE8E1]",
-                    isSelectedPhase && "bg-white/[0.03]"
-                  )}
-                >
-                  {/* Naive trace (top dot/segment) */}
-                  <span
-                    className={cn(
-                      "w-full rounded-[1px] transition-all duration-100",
-                      !reached
-                        ? "h-[6px] bg-[#262925]"
-                        : isBurstLeak
-                          ? "bg-[#FF7A6B]"
-                          : "h-[6px] bg-[#3A3D37]"
-                    )}
-                    style={reached && isBurstLeak ? { height: `${Math.round(heightPct * 0.52)}%` } : undefined}
-                  />
-                  {/* Watchdog trace (bottom conserved bar) */}
-                  <span
-                    className={cn(
-                      "w-full rounded-[1px] transition-all duration-100",
-                      !reached
-                        ? "h-[10px] bg-[#2C2F2A]"
-                        : tick.isTripPoint
-                          ? "h-[24px] bg-[#F2B441]"
-                          : tick.index === 0
-                            ? "h-[20px] bg-[#4CD4AE]"
-                            : "h-[12px] bg-[#1F4E42]"
-                    )}
-                  />
-                  {tick.isTripPoint && reached && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[#F2B441]"
-                    >
-                      <Zap className="h-2.5 w-2.5" fill="#F2B441" strokeWidth={1.5} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Hairline sweep indicator */}
-          <m.div
+      {/* Live Hover/Scrubber Telemetry Readout */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-[var(--card-2)]/75 px-3.5 py-2 text-[12.5px] shadow-[inset_0_0_0_1px_var(--line)]">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 bottom-0 w-[1.5px] bg-[#F2B441]"
-            initial={false}
-            animate={{ left: `${((playheadIndex + 0.5) / 50) * 100}%` }}
-            transition={{ duration: 0.04, ease: "linear" }}
+            className={cn(
+              "h-2 w-2 rounded-full shrink-0",
+              isPlaying ? "bg-[var(--warn)]" : "bg-[var(--good)]"
+            )}
           />
+          <span className="font-mono text-[12px] font-semibold text-[var(--ink)] tabular-nums">
+            Events {(activeBucket?.startIndex ?? 48) + 1}–{(activeBucket?.endIndex ?? 49) + 1}/50
+          </span>
+          <span className="text-[var(--muted)]">·</span>
+          <span className="font-semibold text-[var(--ink-2)] truncate">
+            {activeBucket?.phaseLabel ?? "Storm complete"}
+          </span>
         </div>
 
-        {/* Mobile 25-Bar Paired Oscilloscope (<640px) */}
-        <div className="relative grid grid-cols-25 gap-[3px] items-end h-[46px] sm:hidden">
-          {pairedTicks.map((pt) => (
-            <button
-              key={pt.index}
-              type="button"
-              aria-label={pt.title}
-              onClick={() => onSelectPhase(pt.phase)}
-              className="flex h-full flex-col justify-end gap-[2px] cursor-pointer"
-            >
-              <span
-                className={cn(
-                  "w-full rounded-[1px]",
-                  !pt.isHit ? "h-[5px] bg-[#262925]" : pt.hasLeak ? "h-[22px] bg-[#FF7A6B]" : "h-[6px] bg-[#3A3D37]"
-                )}
-              />
-              <span
-                className={cn(
-                  "w-full rounded-[1px]",
-                  !pt.isHit ? "h-[8px] bg-[#2C2F2A]" : pt.hasTrip ? "h-[16px] bg-[#F2B441]" : "h-[10px] bg-[#4CD4AE]"
-                )}
-              />
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3 font-mono text-[11.5px] tabular-nums">
+          <span className="text-[var(--bad)] font-semibold">
+            Naive:{" "}
+            {activeBucket && activeBucket.naiveDeltaCents > 0
+              ? `+${formatUsdCents(activeBucket.naiveDeltaCents)}`
+              : "$0.00"}
+          </span>
+          <span className="text-[var(--good)] font-semibold">
+            Watchdog: {formatWatchdogAction(activeBucket?.watchdogAction)}
+          </span>
+        </div>
+      </div>
+
+      {/* Signature Option 06 Stacked Capsule Plot */}
+      <div className="relative rounded-[18px] bg-[var(--card-2)]/45 px-3 sm:px-4 pt-6 pb-3 shadow-[inset_0_0_0_1px_var(--line)]">
+        {/* Dashed Circuit-Breaker Allowance Threshold Line */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 right-3 sm:left-4 sm:right-4 top-[42%] z-10 border-t-[1.5px] border-dashed border-[var(--bad)]/75"
+        >
+          <span className="absolute -top-3 right-0 rounded-full bg-[var(--card)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--bad)] shadow-[inset_0_0_0_1px_var(--line-2)] tabular-nums">
+            Breaker threshold · {formatUsdCents(thresholdCents)}
+          </span>
         </div>
 
-        {/* Phase Legend Buttons (Interactive Jump to Scenario) */}
-        <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 border border-[#2C2F2A] divide-y sm:divide-y-0 sm:divide-x divide-[#2C2F2A] rounded-[3px] overflow-hidden">
-          {PHASE_SEGMENTS.map((seg) => {
-            const active = activeFilter === seg.key;
+        {/* Desktop 25-Track Stacked Capsules (Hover/Click Scrubber) */}
+        <div
+          className="relative grid grid-cols-25 gap-1 sm:gap-1.5 items-end h-[180px] select-none"
+          onMouseLeave={() => setInspectedBucket(null)}
+        >
+          {buckets.map((b) => {
+            const isSelectedPhase = activeFilter === b.phase;
+            const isInspected = inspectedBucket === b.bucketIdx;
             return (
-              <button
-                key={seg.key}
-                type="button"
-                onClick={() => onSelectPhase(active ? "ALL" : seg.key)}
+              <div
+                key={b.bucketIdx}
+                onMouseEnter={() => setInspectedBucket(b.bucketIdx)}
+                onClick={() => onSelectPhase(b.phase)}
+                role="presentation"
                 className={cn(
-                  "flex items-center justify-between gap-2 px-2.5 py-1.5 text-left font-mono text-[11px] transition-colors cursor-pointer",
-                  active ? "bg-[#262925] text-[#EAE8E1]" : "bg-[#161815] text-[#A8A59C] hover:bg-[#1E211D] hover:text-[#EAE8E1]"
+                  "group relative flex h-full flex-col justify-end rounded-full p-[2px] transition-colors duration-[150ms] cursor-pointer",
+                  b.hasTrip && b.reached
+                    ? "border-[2px] border-[var(--lime)] bg-[var(--lime)]/12"
+                    : isSelectedPhase || isInspected
+                      ? "border-[1.5px] border-dashed border-[var(--ink-2)]/60 bg-[var(--card)]/70"
+                      : "border-[1.5px] border-dashed border-[var(--line-2)]"
                 )}
               >
-                <span className="truncate">{seg.label}</span>
-                <span className="text-[10px] text-[#8C8A82] shrink-0">{seg.countLabel}</span>
-              </button>
+                {b.hasTrip && b.reached && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-5 left-1/2 -translate-x-1/2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--rail)] text-[var(--lime)]"
+                  >
+                    <Zap className="h-2.5 w-2.5 fill-current" strokeWidth={1.8} />
+                  </span>
+                )}
+
+                <div className="flex h-full w-full flex-col justify-end gap-[3px]">
+                  {/* Top Series 1: Blocked Burst Exposure (--data) */}
+                  {b.topFillPct > 0 && (
+                    <span
+                      className="relative w-full rounded-full bg-[var(--data)] transition-all duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style={{ height: `${b.topFillPct}%` }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-1/2 top-1.5 h-[5px] w-[5px] -translate-x-1/2 rounded-full bg-[var(--card)] opacity-85"
+                      />
+                    </span>
+                  )}
+
+                  {/* Bottom Series 2: Protected Ledger Baseline (--data-2) */}
+                  <span
+                    className={cn(
+                      "relative w-full rounded-full transition-all duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      b.reached ? "bg-[var(--data-2)]" : "bg-[var(--solid-2)]"
+                    )}
+                    style={{ height: `${b.bottomFillPct}%` }}
+                  >
+                    {b.reached && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-1/2 top-1.5 h-[5px] w-[5px] -translate-x-1/2 rounded-full bg-[var(--on-lime)] opacity-80"
+                      />
+                    )}
+                  </span>
+                </div>
+              </div>
             );
           })}
         </div>
+
+        {/* Axis Event Ticks (11px --fs-2xs restricted strictly to chart axis ticks) */}
+        <div className="mt-2 flex items-center justify-between px-1 font-mono text-[11px] font-semibold text-[var(--muted)] tabular-nums">
+          <span>E1</span>
+          <span>E10</span>
+          <span className="rounded-full bg-[var(--rail)] px-2 py-0.5 text-[var(--lime)]">
+            E25 · Trip
+          </span>
+          <span>E40</span>
+          <span>E50</span>
+        </div>
+
+        {/* Coarse-Pointer Accessible Scrubber Slider (FIX-06: zero <44px bar taps required on mobile) */}
+        <div className="mt-2.5 flex items-center gap-3 sm:hidden">
+          <label
+            htmlFor="mobile-storm-scrubber"
+            className="text-[12px] font-semibold text-[var(--muted)] whitespace-nowrap"
+          >
+            Inspect event
+          </label>
+          <input
+            id="mobile-storm-scrubber"
+            type="range"
+            min={0}
+            max={Math.max(buckets.length - 1, 0)}
+            value={inspectedBucket ?? Math.min(Math.floor(playheadIndex / 2), Math.max(buckets.length - 1, 0))}
+            onChange={(e) => setInspectedBucket(parseInt(e.target.value, 10))}
+            className="h-11 flex-1 accent-[var(--accent)] cursor-pointer"
+          />
+        </div>
       </div>
-    </section>
+
+      {/* Interactive Phase Filter Pills (>= 44px coarse target floor) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        {PHASE_SEGMENTS.map((seg) => {
+          const active = activeFilter === seg.key;
+          return (
+            <button
+              key={seg.key}
+              type="button"
+              onClick={() => onSelectPhase(active ? "ALL" : seg.key)}
+              aria-pressed={active}
+              className={cn(
+                "flex min-h-[44px] items-center justify-between gap-2 rounded-[14px] px-3.5 py-2 text-left text-[12.5px] font-semibold transition-colors duration-[150ms] cursor-pointer",
+                active
+                  ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                  : "bg-[var(--card-2)] text-[var(--ink-2)] shadow-[inset_0_0_0_1px_var(--line)] hover:bg-[var(--solid-2)] hover:text-[var(--ink)]"
+              )}
+            >
+              <span className="leading-snug">{seg.label}</span>
+              <span
+                className={cn(
+                  "font-mono text-[11px] shrink-0 tabular-nums",
+                  active ? "text-[var(--accent-ink)]/80" : "text-[var(--muted)]"
+                )}
+              >
+                {seg.countLabel}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
