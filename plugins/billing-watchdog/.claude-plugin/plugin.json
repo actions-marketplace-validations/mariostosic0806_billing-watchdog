@@ -1,6 +1,6 @@
 {
   "name": "billing-watchdog",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "Deterministic static auditor for Stripe webhooks, Supabase/PostgreSQL RLS, SECURITY DEFINER RPCs, streaming AI credit holds, and .mcp.json manifests. Runs locally with zero credentials or network calls.",
   "author": {
     "name": "Mario Stosic",

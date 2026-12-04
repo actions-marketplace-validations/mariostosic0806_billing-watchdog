@@ -8,14 +8,14 @@
   },
   "metadata": {
     "description": "Zero-credential static billing, Supabase/PostgreSQL RLS, Stripe webhook, streaming AI credit, and MCP integrity auditor for Claude Code.",
-    "version": "2.4.2"
+    "version": "2.4.3"
   },
   "plugins": [
     {
       "name": "billing-watchdog",
       "source": "./plugins/billing-watchdog",
       "description": "Audit Stripe webhooks, Supabase/PostgreSQL RLS, SECURITY DEFINER RPCs, streaming AI credit holds, and .mcp.json manifests locally with zero credentials.",
-      "version": "2.4.2",
+      "version": "2.4.3",
       "author": {
         "name": "Mario Stosic",
         "email": "mariostosic@prime-tech.rs",
