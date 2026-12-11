@@ -30,8 +30,10 @@ export function LicenseSheet({ state }: LicenseSheetProps) {
     <Sheet open={licenseDrawerOpen} onOpenChange={(open) => kernel.setLicenseDrawerOpen(open)}>
       <SheetContent side="right">
         <SheetHeader>
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[#141413]" strokeWidth={1.75} />
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--lime)] text-[var(--on-lime)]">
+              <KeyRound className="h-4 w-4" strokeWidth={2} />
+            </span>
             <SheetTitle>Self-Hosted Pro License &amp; Export Unlock</SheetTitle>
           </div>
           <SheetDescription>
@@ -47,36 +49,37 @@ export function LicenseSheet({ state }: LicenseSheetProps) {
             aria-live="polite"
             className={
               licenseStatusKind === "ok"
-                ? "rounded-[3px] border border-[#AEDCC9] bg-[#EDF7F3] p-3.5 text-[#095E49]"
+                ? "rounded-[16px] bg-[var(--good-soft)] p-4 text-[var(--good)]"
                 : licenseStatusKind === "error"
-                  ? "rounded-[3px] border border-[#E9B8B2] bg-[#FDF2F0] p-3.5 text-[#A42216]"
-                  : "rounded-[3px] border border-[#E6CE9E] bg-[#FCF6E8] p-3.5 text-[#8F5100]"
+                  ? "rounded-[16px] bg-[var(--bad-soft)] p-4 text-[var(--bad)]"
+                  : "rounded-[16px] bg-[var(--warn-soft)] p-4 text-[var(--warn)]"
             }
           >
             <div className="flex items-start gap-2.5">
               {isProLicenseUnlocked || licenseStatusKind === "ok" ? (
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0D7A5F]" strokeWidth={1.75} />
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
               ) : (
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B86B00]" strokeWidth={1.75} />
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />
               )}
-              <div className="min-w-0 flex-1 text-[12.5px] leading-snug space-y-1.5">
+              <div className="min-w-0 flex-1 text-[13px] leading-snug space-y-1.5">
                 {polarNotice ? (
                   <div className="polar-notice space-y-1.5">
-                    <div className="font-semibold text-[#8F5100]">
-                      Polar.sh Merchant-of-Record Checkout ({polarNotice.itemName} — {polarNotice.amountCents} integer cents)
+                    <div className="font-semibold">
+                      Polar.sh Merchant-of-Record Checkout ({polarNotice.itemName} —{" "}
+                      {polarNotice.amountCents} integer cents)
                     </div>
-                    <p className="text-[#47453F] leading-relaxed">
+                    <p className="text-[var(--ink-2)] leading-relaxed">
                       Live self-serve <code className="font-mono text-[11.5px]">buy.polar.sh</code> link is not yet published in this static build (fail-closed — zero unverified external payment redirects).
                     </p>
                     <a
                       href={polarNotice.mailtoHref}
-                      className="inline-flex items-start gap-1.5 font-medium text-[#1E4E79] hover:underline break-words"
+                      className="inline-flex items-start gap-1.5 font-semibold text-[var(--info)] hover:underline break-words"
                     >
                       <span>
                         Request instant Polar.sh MoR checkout link / VAT invoice via{" "}
                         <span className="whitespace-nowrap">mariostosic@prime-tech.rs</span>
                       </span>
-                      <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                      <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
                     </a>
                   </div>
                 ) : (
@@ -88,7 +91,9 @@ export function LicenseSheet({ state }: LicenseSheetProps) {
                           ? "Polar.sh Checkout Completed"
                           : "Free Diagnostic Mode Active"}
                     </div>
-                    <div className="break-words font-mono text-[11px]">{licenseStatusText}</div>
+                    <div className="break-words font-mono text-[11.5px] text-[var(--ink-2)]">
+                      {licenseStatusText}
+                    </div>
                   </>
                 )}
               </div>
@@ -104,7 +109,10 @@ export function LicenseSheet({ state }: LicenseSheetProps) {
             className="space-y-3"
           >
             <div>
-              <label htmlFor="license-key-input" className="block text-[12.5px] font-semibold text-[#141413] mb-1.5">
+              <label
+                htmlFor="license-key-input"
+                className="mb-1.5 block text-[13px] font-semibold text-[var(--ink)]"
+              >
                 Signed Ed25519 License Key
               </label>
               <Input
@@ -116,62 +124,79 @@ export function LicenseSheet({ state }: LicenseSheetProps) {
               />
             </div>
 
-            <Button type="submit" className="w-full">
+            <Button type="submit" size="pill" className="w-full">
               Unlock Pro Export
             </Button>
           </form>
 
           {/* Direct Purchase Actions (Integer Cents Only: 14900, 29900) */}
-          <div className="border-t border-[#DDD8CE] pt-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12.5px] font-semibold text-[#141413]">Need a Commercial License?</span>
+          <div className="border-t border-[var(--line)] pt-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-semibold text-[var(--ink)]">
+                Need a Commercial License?
+              </span>
               <Badge variant="neutral">Polar.sh MoR</Badge>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5">
-              <div className="flex items-center justify-between gap-3 rounded-[3px] border border-[#141413] bg-[#F4F2EC] p-3">
-                <div>
-                  <div className="text-[13px] font-semibold text-[#141413]">Lifetime Team License v2</div>
-                  <div className="font-mono text-[11px] text-[#47453F] tabular-nums">$149 one-time (14,900c)</div>
+            <div className="grid grid-cols-1 gap-3">
+              {/* Featured Inverted Tile: Lifetime Team ($149) */}
+              <div className="dv-dark-surface flex items-center justify-between gap-3 rounded-[18px] bg-[var(--night)] p-4 text-[var(--on-night)]">
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-semibold text-[var(--on-night)]">
+                    Lifetime Team License v2
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11.5px] text-[#c8cec1] tabular-nums">
+                    $149 one-time (14,900c)
+                  </div>
                 </div>
-                <Button
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => kernel.startPolarCheckout("Lifetime Team License v2 ($149 One-Time)", 14900)}
+                <button
+                  type="button"
+                  onClick={() =>
+                    kernel.startPolarCheckout("Lifetime Team License v2 ($149 One-Time)", 14900)
+                  }
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[var(--lime)] px-4 text-[13px] font-semibold text-[var(--on-lime)] transition-colors duration-[150ms] hover:bg-[var(--lime-2)] cursor-pointer"
                 >
                   Buy $149
-                </Button>
+                </button>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-[3px] border border-[#DDD8CE] bg-[#F4F2EC]/65 p-3">
-                <div>
-                  <div className="text-[13px] font-semibold text-[#141413]">Agency &amp; Client-Handover v2</div>
-                  <div className="font-mono text-[11px] text-[#68645B] tabular-nums">
+              {/* Secondary Recessed Tile: Agency ($299) */}
+              <div className="dv-card-recessed flex items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-semibold text-[var(--ink)]">
+                    Agency &amp; Client-Handover v2
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11.5px] text-[var(--muted)] tabular-nums">
                     $299 one-time (29,900c) · Unlimited client repos
                   </div>
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-[#141413] shrink-0"
-                  onClick={() => kernel.startPolarCheckout("Agency & Client-Handover License v2 ($299 One-Time)", 29900)}
+                  className="h-10 rounded-full px-4 shrink-0"
+                  onClick={() =>
+                    kernel.startPolarCheckout(
+                      "Agency & Client-Handover License v2 ($299 One-Time)",
+                      29900
+                    )
+                  }
                 >
                   Buy $299
                 </Button>
               </div>
             </div>
 
-            <p className="text-[11.5px] text-[#68645B] leading-relaxed">
+            <p className="text-[12px] text-[var(--muted)] leading-relaxed">
               30-day refund guarantee via Polar Software, Inc. See{" "}
-              <a href="terms.html" className="text-[#1E4E79] hover:underline">
+              <a href="terms.html" className="text-[var(--info)] hover:underline">
                 Terms (§3.2 Agency)
               </a>
               ,{" "}
-              <a href="privacy.html" className="text-[#1E4E79] hover:underline">
+              <a href="privacy.html" className="text-[var(--info)] hover:underline">
                 Privacy
               </a>
               , and{" "}
-              <a href="refund-policy.html" className="text-[#1E4E79] hover:underline">
+              <a href="refund-policy.html" className="text-[var(--info)] hover:underline">
                 Refund Policy
               </a>
               .

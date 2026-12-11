@@ -2,59 +2,285 @@
 @source "../index.html";
 @source "../src";
 
-/* Strictly scope dark: variant to explicit .dark ancestor (prevents OS dark-mode bleed onto vellum daylight shell) */
-@custom-variant dark (&:where(.dark, .dark *));
+/* ==========================================================================
+   Design Preset 06 — Sage-Mist Canvas & Floating Obsidian Rail (Clean-Room)
+   Tailwind CSS v4 compatible | Light + Dark | WCAG 2.1 AA Verified
+   All 8 measured flaws from 06-sage-obsidian-rail/spec.md fixed cleanly.
+   ========================================================================== */
 
-@theme {
-  --color-canvas: #F4F2EC;
-  --color-sheet: #FCFBF8;
-  --color-well: #EAE6DD;
-  --color-hairline: #DDD8CE;
-  --color-hairline-strong: #C5BEB1;
+/* Tailwind v4 class + attribute dark-mode parity (Hard Invariant) */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
-  --color-ink: #141413;
-  --color-ink-secondary: #47453F;
-  --color-ink-muted: #68645B;
-  --color-ink-well-muted: #5C5850;
-  --color-focus: #1E4E79;
+:root {
+  color-scheme: light;
 
-  --color-bay: #121311;
-  --color-bay-chrome: #1B1D1A;
-  --color-bay-border: #2C2F2A;
-  --color-bay-ink: #EAE8E1;
-  --color-bay-gutter: #8C8A82;
+  /* Botanical sage-mist surface ladder */
+  --bg: #e7ebe3;
+  --card: #f5f7f2;
+  --card-2: #dfe4da;
+  --card-3: #14181212;
+  --solid-2: #d5dccf;
+  --sage-3: #c4ccbd;
+  --paper: #ffffff;
 
-  /* Signals — WCAG AA contrast derived */
-  --color-sig-leak: #C82E1F;
-  --color-sig-leak-ink: #A42216;
-  --color-sig-leak-bg: #FDF2F0;
-  --color-bay-leak: #FF7A6B;
+  /* Floating dark structural anchors (obsidian pill rail + forecast card) */
+  --rail: #141513;
+  --on-rail: #eef1e8;
+  --night: #141513;
+  --on-night: #eef1e8;
+  --pill: #141513;
+  --on-pill: #f5f7f2;
 
-  --color-sig-ok: #0D7A5F;
-  --color-sig-ok-ink: #095E49;
-  --color-sig-ok-bg: #EDF7F3;
-  --color-bay-ok: #4CD4AE;
+  /* Ink hierarchy */
+  --ink: #141513;            /* 15.17:1 on --bg, 16.98:1 on --card */
+  --ink-2: #2c3029;          /* 11.13:1 on --bg */
+  --muted: #5a6156;          /* 5.30:1 on --bg, 5.94:1 on --card, 4.95:1 on --card-2 */
 
-  /* --sig-warn #B86B00 restricted strictly to non-text dots, icons, 2px borders (>=3:1). Use --sig-warn-ink #8F5100 for all text */
-  --color-sig-warn: #B86B00;
-  --color-sig-warn-ink: #8F5100;
-  --color-sig-warn-bg: #FCF6E8;
-  --color-bay-warn: #F2B441;
+  /* Hairlines */
+  --line: #141c1014;
+  --line-2: #141c1029;
 
-  --font-display: "Newsreader", Georgia, serif;
-  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Primary CTA & Focal Beacon Slot (obsidian primary + volt-lime beacon) */
+  --accent: #141513;
+  --accent-hover: #2c3029;
+  --accent-ink: #f5f7f2;     /* 16.98:1 on --accent */
+  --accent-soft: #14151314;
+  --accent-text: #4b5a00;    /* 6.30:1 on --bg, 7.05:1 on --card */
+
+  --lime: #e2f47b;
+  --lime-2: #cfe756;
+  --on-lime: #141513;        /* 15.23:1 on --lime, 13.27:1 on --lime-2 */
+  --lime-text: #4b5a00;      /* Never render raw --lime as text on light surfaces */
+
+  /* Chart data series (explicitly bound to both bars and legend swatches — FIX-01) */
+  --data: #141513;
+  --data-2: #cfe756;
+
+  /* Semantic status (WCAG 2.1 AA repaired for light-mode soft status pills — FIX-03) */
+  --good: #21632c;           /* 5.63:1 on --good-soft/card, 5.06:1/bg */
+  --good-soft: #21632c1f;
+  --warn: #854d00;           /* 5.05:1 on --warn-soft/bg */
+  --warn-soft: #d68c1426;
+  --bad: #9c2b14;            /* 5.28:1 on --bad-soft/bg, 5.88:1/card */
+  --bad-soft: #9c2b141c;
+  --info: #235587;           /* 5.44:1 on --info-soft/bg */
+  --info-soft: #2355871c;
+
+  /* Categorical & avatar hues */
+  --cat-1: #141513;
+  --cat-2: #cfe756;
+  --cat-3: #8aa37e;
+  --cat-4: #cf7350;
+  --cat-5: #5d8aa5;
+  --cat-6: #a5ab9f;
+
+  --h0: #e3e7de;
+  --h1: #e2f47b;
+  --h2: #cfe0c6;
+  --h3: #f0dfc4;
+  --h4: #d4e2e7;
+  --h5: #ebd4ca;
+
+  /* Dual-context high-contrast focus rings (FIX-02: prevents 1.00:1 on dark cards) */
+  --focus-on-light: #141513; /* 16.98:1 on --card */
+  --focus-on-dark: #e2f47b;  /* 15.23:1 on --rail / --night */
+
+  /* Typography scale */
+  --fs-h1: clamp(1.75rem, 2.6vw, 2.375rem);
+  --fs-4xl: 1.625rem;        /* 26px hero KPI */
+  --fs-3xl: 1.375rem;        /* 22px stat */
+  --fs-2xl: 1.25rem;         /* 20px forecast title */
+  --fs-xl: 1.0625rem;        /* 17px mobile bar title */
+  --fs-lg: 0.9375rem;        /* 15px card h2 */
+  --fs-body: 0.875rem;       /* 14px body floor */
+  --fs-md: 0.84375rem;       /* 13.5px controls/rail */
+  --fs-sm: 0.8125rem;        /* 13px metadata/chips */
+  --fs-xs: 0.75rem;          /* 12px status pills */
+  --fs-2xs: 0.6875rem;       /* 11px axis ticks / badges ONLY */
+
+  /* Layout & shell dimensions */
+  --app-max: 1840px;
+  --gutter: clamp(16px, 1.8vw, 30px);
+  --gap: 16px;
+  --rail-x: 14px;
+  --rail-w: 76px;
+  --rail-w-expanded: 232px;
+  --topbar-h: 52px;
+  --card-pad: 18px 20px 20px;
+
+  /* Elevation & ambient glow */
+  --shadow-card: 0 1px 1px #141c100a, 0 16px 32px -24px #141c1057;
+  --shadow-lg: 0 2px 6px #141c1014, 0 34px 70px -26px #141c106b;
+  --shadow-rail: 0 26px 50px -22px #141c108c;
+  --shadow-dock: 0 20px 40px -14px #0000008c;
+  --ring-card: inset 0 0 0 1px var(--line);
+  --forecast-glow: radial-gradient(closest-side, #e2f47b52, #e2f47b00);
+
+  /* SaaS-tuned motion tokens (FIX-05: eliminates 0.8-1.2s stagger drag) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur-pill: 220ms;
+  --dur-enter: 280ms;
+  --dur-chart: 340ms;
+  --dur-theme: 420ms;
 }
 
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Deep pine-obsidian surface ladder */
+  --bg: #0e100d;
+  --card: #171a15;
+  --card-2: #1f231c;
+  --card-3: #ffffff12;
+  --solid-2: #2a3025;
+  --sage-3: #3a4234;
+  --paper: #f6f7f2;
+
+  --rail: #1a1d17;
+  --on-rail: #eef1e8;
+  --night: #1f231c;
+  --on-night: #eef1e8;
+  --pill: #d9ef62;
+  --on-pill: #141513;
+
+  --ink: #eef2e8;            /* 16.84:1 on --bg, 15.48:1 on --card */
+  --ink-2: #cdd3c6;          /* 11.49:1 on --card */
+  --muted: #a7afa0;          /* Brightened for 6.00:1 on --solid-2, 7.60:1+ on --card */
+
+  --line: #ffffff13;
+  --line-2: #ffffff26;
+
+  /* Dark-mode accent flips to luminous volt-lime + obsidian ink */
+  --accent: #d9ef62;
+  --accent-hover: #e6f68a;
+  --accent-ink: #141513;     /* 14.37:1 on --accent */
+  --accent-soft: #d9ef6224;
+  --accent-text: #dcf06f;    /* 14.01:1 on --card */
+
+  --lime: #d9ef62;
+  --lime-2: #c6e047;
+  --on-lime: #141513;
+  --lime-text: #dcf06f;
+
+  /* Chart data series: off-white top + volt-lime bottom */
+  --data: #f2f5ec;
+  --data-2: #d9ef62;
+
+  /* Dark semantic status (all > 6.1:1 on dark card + soft pill) */
+  --good: #7ccf88;
+  --good-soft: #7ccf8824;
+  --warn: #f0b35a;
+  --warn-soft: #f0b35a26;
+  --bad: #ff8d74;
+  --bad-soft: #ff8d7424;
+  --info: #8db9ec;
+  --info-soft: #8db9ec26;
+
+  --cat-1: #eef2e8;
+  --cat-2: #d9ef62;
+  --cat-3: #8fae82;
+  --cat-4: #ea8d68;
+  --cat-5: #79a6c2;
+  --cat-6: #8d9488;
+
+  --h0: #2c3228;
+  --h1: #4a5618;
+  --h2: #2f4329;
+  --h3: #4b3b22;
+  --h4: #26393f;
+  --h5: #4a2f27;
+
+  --focus-on-light: #141513;
+  --focus-on-dark: #d9ef62;  /* 13.37:1 on --rail, 12.52:1 on --night */
+
+  --shadow-card: 0 1px 2px #00000059, 0 16px 32px -22px #000000d9;
+  --shadow-lg: 0 2px 6px #00000073, 0 40px 80px -28px #000000e6;
+  --shadow-rail: inset 0 0 0 1px var(--line-2), 0 26px 50px -22px #000000cc;
+}
+
+/* Optional compact density mode */
+[data-density="compact"] {
+  --gap: 12px;
+  --card-pad: 14px 16px 16px;
+}
+
+/* Tailwind CSS v4 @theme bridge (literal fonts & radii prevent var() self-cycles) */
+@theme {
+  --font-sans: "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-rail: 26px;
+  --radius-card: 24px;
+  --radius-tile: 16px;
+  --radius-control: 14px;
+  --radius-button: 11px;
+  --radius-sm: 10px;
+  --radius-badge: 7px;
+  --radius-pill: 999px;
+}
+
+@theme inline {
+  --color-canvas: var(--bg);
+  --color-surface: var(--card);
+  --color-surface-recessed: var(--card-2);
+  --color-surface-solid: var(--solid-2);
+  --color-sage-track: var(--sage-3);
+  --color-rail: var(--rail);
+  --color-on-rail: var(--on-rail);
+  --color-night: var(--night);
+  --color-on-night: var(--on-night);
+
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-2);
+  --color-ink-muted: var(--muted);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+
+  --color-beacon: var(--lime);
+  --color-beacon-strong: var(--lime-2);
+  --color-beacon-ink: var(--on-lime);
+  --color-beacon-text: var(--lime-text);
+
+  --color-data-1: var(--data);
+  --color-data-2: var(--data-2);
+
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-hairline: var(--line);
+  --color-hairline-strong: var(--line-2);
+}
+
+/* ==========================================================================
+   Base Typography, Dual-Context Focus Rings & View Transitions
+   ========================================================================== */
+
 @layer base {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
-    border-color: var(--color-hairline);
+    border-color: var(--line);
   }
 
   html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--bg);
+    color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -62,61 +288,277 @@
 
   body {
     margin: 0;
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    line-height: 1.45;
+    color: var(--ink);
+    background-color: var(--bg);
+    font-variant-numeric: tabular-nums;
     overflow-x: clip;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--color-focus);
+  /* Focus rings: crisp obsidian on light surfaces, volt-lime on dark surfaces & dark mode (FIX-02) */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-on-light);
     outline-offset: 2px;
   }
+
+  .dark :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+  [data-theme="dark"] :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+  .dv-dark-surface :where(a, button, input, select, textarea, [tabindex]):focus-visible,
+  .dv-rail :where(a, button, [tabindex]):focus-visible,
+  .dv-mobile-dock :where(a, button, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-on-dark);
+    outline-offset: 2px;
+  }
+}
+
+/* Circular Theme-Switch View Transition (420ms clipPath WAAPI in theme.ts) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-.command-grid-bg {
-  background-color: var(--color-sheet);
-  background-image: radial-gradient(rgba(20, 20, 18, 0.045) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* ==========================================================================
+   Clean-Room Option 06 Floating Obsidian Pill Rail Shell & Bento Primitives
+   Placed in @layer components so Tailwind v4 utility classes override cleanly.
+   ========================================================================== */
+
+@layer components {
+  .dv-workspace {
+    max-width: var(--app-max);
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 18px var(--gutter) 48px calc(var(--rail-x) + var(--rail-w) + var(--gutter));
+    overflow-x: clip;
+    transition: padding-left var(--dur-pill) var(--ease-out);
+  }
+
+  .dv-workspace[data-rail-expanded="true"] {
+    padding-left: calc(var(--rail-x) + var(--rail-w-expanded) + var(--gutter));
+  }
+
+  .dv-rail {
+    position: fixed;
+    top: var(--rail-x);
+    bottom: var(--rail-x);
+    left: max(var(--rail-x), calc((100vw - var(--app-max)) / 2 + var(--rail-x)));
+    width: var(--rail-w);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-rail);
+    background: var(--rail);
+    color: var(--on-rail);
+    box-shadow: var(--shadow-rail);
+    z-index: 30;
+    transition: width var(--dur-pill) var(--ease-out);
+  }
+
+  .dv-rail[data-expanded="true"] {
+    width: var(--rail-w-expanded);
+    padding: 12px 12px;
+  }
+
+  .dv-card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: var(--card-pad);
+    box-shadow: var(--ring-card), var(--shadow-card);
+  }
+
+  .dv-card-recessed {
+    background: var(--card-2);
+    border-radius: var(--radius-tile);
+    box-shadow: var(--ring-card);
+  }
+
+  .dv-forecast-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--night);
+    color: var(--on-night);
+    border-radius: var(--radius-card);
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .dv-forecast-card::before {
+    content: "";
+    position: absolute;
+    top: -80px;
+    right: -60px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: var(--forecast-glow);
+    pointer-events: none;
+  }
+
+  /* Inline-pill editorial hero chip */
+  .dv-hero-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.24em;
+    vertical-align: -0.14em;
+    min-width: 1.55em;
+    height: 1.08em;
+    padding: 0 0.34em;
+    border-radius: var(--radius-pill);
+    background: var(--lime);
+    color: var(--on-lime);
+  }
+
+  /* Fixed chart series legend (FIX-01: explicit series bindings, no specificity clash) */
+  .dv-legend {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .dv-legend-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: none;
+  }
+
+  .dv-legend-swatch[data-series="1"] {
+    background-color: var(--data);
+  }
+
+  .dv-legend-swatch[data-series="2"] {
+    background-color: var(--data-2);
+  }
+
+  /* Clean-room ambient live pulse dot */
+  .dv-live-dot {
+    position: relative;
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--good);
+    flex: none;
+  }
+
+  .dv-live-dot::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background-color: var(--good);
+    opacity: 0.25;
+    animation: dv-live-pulse 2s ease-in-out infinite;
+  }
+
+  /* Mobile adaptation (<= 760px): swap left rail for centered floating dark pill dock */
+  .dv-mobile-dock {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .dv-rail {
+      display: none;
+    }
+
+    .dv-workspace,
+    .dv-workspace[data-rail-expanded="true"] {
+      padding: calc(12px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+        calc(104px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .dv-mobile-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      width: fit-content;
+      max-width: calc(100vw - 24px);
+      margin: 0 auto;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--rail);
+      color: var(--on-rail);
+      box-shadow: var(--shadow-dock);
+      z-index: 40;
+    }
+  }
 }
 
-/* Custom 6px slim scrollbars — zero OS grey bars */
+@keyframes dv-live-pulse {
+  0%,
+  100% {
+    opacity: 0.14;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --gap: 12px;
+  }
+}
+
+/* Custom 6px slim scrollbars tuned to Option 06 surfaces */
 .bay-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #3A3D37 #121311;
+  scrollbar-color: #3a4234 var(--rail);
 }
 .bay-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .bay-scroll::-webkit-scrollbar-track {
-  background: #121311;
+  background: var(--rail);
 }
 .bay-scroll::-webkit-scrollbar-thumb {
-  background-color: #3A3D37;
-  border-radius: 3px;
+  background-color: #3a4234;
+  border-radius: 999px;
 }
 .bay-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: #52564E;
+  background-color: #55604d;
 }
 
 .sheet-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #CBC5B8 #FCFBF8;
+  scrollbar-color: var(--sage-3) var(--card);
 }
 .sheet-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .sheet-scroll::-webkit-scrollbar-track {
-  background: #FCFBF8;
+  background: var(--card);
 }
 .sheet-scroll::-webkit-scrollbar-thumb {
-  background-color: #CBC5B8;
-  border-radius: 3px;
+  background-color: var(--sage-3);
+  border-radius: 999px;
 }
 
 .no-scrollbar {
@@ -124,4 +566,80 @@
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Coarse-pointer touch target floor (Hard Invariant: >= 44x44px — FIX-06) */
+@media (pointer: coarse) {
+  :where(button, a[role="tab"], [role="switch"], .dv-icon-btn, .dv-link-action, .dv-chip) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Unified Reduced-Motion & Calm-Mode Parity (FIX-04: halts infinite compositor loops!) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .dv-live-dot::after {
+    animation: none !important;
+    opacity: 0.22;
+  }
+}
+
+[data-motion="calm"],
+[data-motion="calm"] *,
+[data-motion="calm"] *::before,
+[data-motion="calm"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+[data-motion="calm"] .dv-live-dot::after {
+  animation: none !important;
+  opacity: 0.22;
+}
+
+/* High-contrast & Forced-colors fallback */
+@media (prefers-contrast: more) {
+  :root {
+    --line: #141c1055;
+    --line-2: #141c1099;
+  }
+
+  .dark,
+  [data-theme="dark"] {
+    --line: #ffffff55;
+    --line-2: #ffffff99;
+  }
+
+  .dv-card,
+  .dv-card-recessed,
+  .dv-forecast-card,
+  .dv-rail {
+    border: 1px solid var(--line-2);
+  }
+}
+
+@media (forced-colors: active) {
+  .dv-card,
+  .dv-card-recessed,
+  .dv-forecast-card,
+  .dv-rail,
+  .dv-mobile-dock {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .dv-forecast-card::before {
+    display: none;
+  }
 }
